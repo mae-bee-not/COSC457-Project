@@ -27,34 +27,41 @@ If the port is busy, add `--port 8766` and open **http://127.0.0.1:8766**. If a 
 
 ## What each screen does
 
-| Screen                               | Use                                                                                                                                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview                             | Open jobs, amount owed, low-stock count and a link to the example repair.                                                                                                                             |
-| Customers                            | Add, search or edit contact details. Set Active to Inactive to archive.                                                                                                                               |
-| Vehicles                             | Add, search or edit cars and their current customer. VIN must be unique. Changing ownership keeps old bills tied to their original customer.                                                          |
-| Employees and Services               | Maintain staff and hourly labor types/rates. Only active mechanics can be assigned to work. Archive with Active = Inactive.                                                                           |
-| Parts & stock                        | Maintain parts/prices. Receive or adjust whole-unit stock with a signed quantity and reason. Stock cannot go negative. Archive parts with Active = Inactive.                                          |
-| Repair orders                        | Create a visit, record diagnosis/authorization, add labor and parts. Remove/re-add draft lines to correct them. Cancelling an unbilled job returns its parts.                                         |
-| Invoice and payment, within a repair | Issue a bill, then record full or partial payments. Issuing locks the bill and job. Tax is a manually entered demo amount; payments cannot exceed the balance. Use browser Print if a copy is needed. |
-| Reports                              | Vehicle history, open work and unpaid invoices. Filter results by text, such as VIN. Money is displayed in dollars.                                                                                   |
+| Screen | Use |
+| --- | --- |
+| Overview | Open jobs dashboard: count of orders in each active status (Open, In Progress, Waiting for Parts, Ready for Pickup), amount owed, low-stock count and the open jobs list. |
+| Customers | Add, search or edit contact details. Phone is used by Phone search. Set Active to Inactive to archive. |
+| Vehicles | Add, search or edit cars, their license plate and current customer. VIN must be unique; plate is required. Changing ownership keeps old bills tied to their original customer. |
+| Repair orders | Create a visit, record diagnosis and who approved the work (the approval time is saved automatically), add labor and parts. Use **Mark waiting for parts** / **Parts arrived, resume work** while a part is on order. Remove/re-add draft lines to correct them. Cancelling an unbilled job returns its parts. |
+| Invoice and payment, within a repair | Issue the invoice with shop supplies and tax; the order becomes Ready for Pickup and is locked. Record one full payment by Cash or Card; the order becomes Completed. Use browser Print if a copy is needed. |
+| Phone search | Enter a customer phone number (any format, e.g. 410-555-0101 or 4105550101) to see every repair billed to that customer. |
+| Parts & stock | Maintain parts/prices. Receive or adjust whole-unit stock with a signed quantity and reason. Stock cannot go negative. Archive parts with Active = Inactive. |
+| Employees and Services | Maintain staff and hourly labor types/rates. Only active mechanics can be assigned to work. Archive with Active = Inactive. |
+| Reports | Open work (all active statuses), vehicle history and unpaid invoices. Filter results by text such as a phone number, VIN or plate. Money is displayed in dollars. |
+
+## Repair status flow
+
+Open → In Progress ⇄ Waiting for Parts → Ready for Pickup → Completed (when paid).
+An order can be cancelled any time before the invoice is issued.
 
 ## One demo to practice
 
-Use a fresh practice database for these example amounts.
+Use a fresh practice database for these example amounts. Screenshots of each step are in `App/screenshots`.
 
-1. **Customers:** add DEMO Taylor Test.
-2. **Vehicles:** select Taylor; VIN `DEMO-VEHICLE-004`, year 2021, make Demo, model Sedan.
+1. **Customers:** add DEMO Taylor Test, phone 410-555-0199.
+2. **Vehicles:** select Taylor; VIN `DEMO-VEHICLE-004`, plate `DEMO004`, year 2021, make Demo, model Sedan.
 3. **Repair orders:** select that vehicle, complaint “Brake inspection,” odometer 50000. Open the new order.
-4. Enter a diagnosis and a fictional authorization note; click **Save and start work**.
+4. Enter diagnosis “Front pads worn,” Approved by “DEMO Taylor Test,” a fictional authorization note; click **Save approval and start work**. Status becomes In Progress and the approval time appears.
 5. Add **DEMO Brake labor**, **DEMO Morgan Mechanic**, **1.50** hours. Add **2** DEMO Brake parts.
-6. Check **$150 labor + $80 parts = $230**. Use demo tax **0.00** and issue the invoice.
-7. Record **$100 CASH**, then **$130 CHECK**. Balance should become **$0**.
-8. Run the three reports. Filter history by `DEMO-VEHICLE-004`; the new invoice should not appear as unpaid.
-9. Restart the app and check that the saved repair remains.
+6. Click **Mark waiting for parts**, check the Overview count, then **Parts arrived, resume work**.
+7. Check **$150 labor + $80 parts = $230**. Enter shop supplies **10.00**, tax **0.00** and click **Issue invoice**. Status becomes Ready for Pickup with **$240** due.
+8. Choose **Card** and click **Record full payment**. Status becomes Completed and the balance $0.
+9. **Phone search** for `4105550199`; the repair appears. Run the three reports; the invoice is not listed as unpaid.
+10. Restart the app and check that the saved repair remains.
 
-Also try a duplicate VIN, insufficient stock and overpayment; each should be rejected without saving a bad change. Another seeded invoice starts at $230 total, $100 paid, $130 due.
+Also try a duplicate VIN, a blank plate, issuing 5 DEMO Filters (only 1 in stock), and a partial payment; each should be rejected without saving a bad change. The seeded order #1 is already paid in full ($230, cash); order #2 is open.
 
-## For the two builders
+## For the builders
 
 - `prototype/schema.sql`: tables, keys and constraints.
 - `prototype/core.py`: workflow operations and seed data.
@@ -67,4 +74,4 @@ After changes, run from **App**:
 python3 -m unittest discover -s tests -v
 ```
 
-Keep the existing workflow unless the interview or course requires a change. The sample assumes one current customer per vehicle, one mechanic per labor line, and one invoice per visit. It does not handle deposits before invoicing, refunds or changes to issued bills. Update this guide if you change the app; it supplies the required function reference and tutorial.
+Keep the existing workflow unless the interview or course requires a change. The app assumes one current customer per vehicle, one mechanic per labor line, one invoice per visit and one full payment per invoice (cash or card). It does not handle deposits, partial payments, refunds, appointments, logins or changes to issued bills. Update this guide if you change the app; it supplies the required function reference and tutorial.

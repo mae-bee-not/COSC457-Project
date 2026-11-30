@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Practice databases made with --db (keep prototype/demo.sqlite3)
+App/practice-*.sqlite3
+App/prototype/practice-*.sqlite3
+
+# Office lock files
+~$*

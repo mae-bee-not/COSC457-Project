@@ -85,7 +85,11 @@ def table(rows, entity=None):
                 else (
                     f"{r[k] / 100:.2f}"
                     if k == "hours_hundredths"
-                    else (r[k] if r[k] is not None else "—")
+                    else (
+                        STATUS_LABELS.get(r[k], r[k])
+                        if k == "status"
+                        else (r[k] if r[k] is not None else "—")
+                    )
                 )
             )
             + "</td>"
@@ -104,6 +108,7 @@ def shell(title, body, page="dashboard"):
         ("customer", "Customers"),
         ("vehicle", "Vehicles"),
         ("orders", "Repair orders"),
+        ("history", "Phone search"),
         ("part", "Parts & stock"),
         ("service", "Services"),
         ("employee", "Employees"),
@@ -113,9 +118,9 @@ def shell(title, body, page="dashboard"):
         f'<a class="{"selected" if p == page else ""}" href="/?page={p}">{label}</a>'
         for p, label in links
     )
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | Repair study</title><style>
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(title)} | Leo's Auto</title><style>
     :root{{--ink:#17333b;--accent:#087f83;--paper:#f2f5f4;--line:#d6e2df}}*{{box-sizing:border-box}}body{{margin:0;font:15px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)}}header{{background:var(--ink);color:white;padding:22px 4vw}}header strong{{font-size:24px}}header p{{margin:5px 0 0;color:#c5e0dc}}nav{{display:flex;flex-wrap:wrap;gap:6px;padding:12px 4vw;background:white;border-bottom:1px solid var(--line)}}nav a{{text-decoration:none;padding:8px 12px;border-radius:5px}}a{{color:#086b73}}nav .selected{{background:#def1eb}}main{{max-width:1380px;margin:auto;padding:24px 4vw 60px}}h1{{font-size:30px;margin:0 0 18px}}h2{{font-size:20px;margin-top:0}}section,.card{{padding:22px;background:white;border:1px solid var(--line);border-radius:10px;margin:0 0 20px}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}}.stat{{font-size:34px;font-weight:700}}.muted{{color:#586d72}}.banner{{border-left:4px solid #d99e35;background:#fff8e9;padding:12px 16px;margin-bottom:20px}}form{{display:flex;align-items:end;flex-wrap:wrap;gap:12px}}label{{display:grid;gap:5px;min-width:160px;flex:1;font-size:13px;font-weight:600}}input,select{{min-width:0;width:100%;padding:10px;border:1px solid #afc2c2;border-radius:5px;background:white;font:inherit}}button{{border:0;border-radius:5px;padding:11px 17px;background:var(--accent);color:white;font:inherit;cursor:pointer}}button:hover{{background:#075c62}}table{{border-collapse:collapse;width:100%;font-size:13px}}th,td{{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}th{{background:#eaf2ef;white-space:nowrap}}.scroll{{overflow-x:auto}}.small{{font-size:12px}}@media print{{header,nav,form,.banner{{display:none}}main{{padding:0}}section{{border:0}}}}
-    </style></head><body><header><strong>Repair workflow study</strong><p>Leo's Auto candidate project · COSC 457 · Four-person team</p></header><nav>{nav}</nav><main><div class="banner">Academic prototype · Fictional data only · Business rules and final course stack await confirmation.</div><h1>{esc(title)}</h1>{body}</main></body></html>"""
+    </style></head><body><header><strong>Leo's Auto repair database</strong><p>COSC 457 term project · Five-person team</p></header><nav>{nav}</nav><main><div class="banner">Academic prototype · Fictional data only · Full payment by cash or card.</div><h1>{esc(title)}</h1>{body}</main></body></html>"""
 
 
 def options(c, entity, where="1=1"):
@@ -123,10 +128,61 @@ def options(c, entity, where="1=1"):
         (
             r[entity + "_id"],
             f"#{r[entity + '_id']} · "
-            + (r["vin"] if entity == "vehicle" else r["name"]),
+            + (
+                f"{r['vin']} · {r['license_plate']}"
+                if entity == "vehicle"
+                else r["name"]
+            ),
         )
         for r in c.execute(f"SELECT * FROM {entity} WHERE {where}")
     ]
+
+
+STATUS_LABELS = {
+    "OPEN": "Open",
+    "IN_PROGRESS": "In Progress",
+    "WAITING_FOR_PARTS": "Waiting for Parts",
+    "READY_FOR_PICKUP": "Ready for Pickup",
+    "COMPLETED": "Completed",
+    "CANCELLED": "Cancelled",
+}
+
+# Statuses where the order is still being worked on (not invoiced yet).
+WORKING = ("OPEN", "IN_PROGRESS", "WAITING_FOR_PARTS")
+
+
+def digits(value):
+    return "".join(ch for ch in str(value) if ch.isdigit())
+
+
+def phone_search(c, q):
+    phone = q.get("phone", "").strip()
+    out = (
+        '<section><h2>Find repair history by phone number</h2><form method="get">'
+        + hidden("page", "history")
+        + field("Customer phone (e.g. 410-555-0101)", "phone", phone)
+        + "<button>Search</button></form></section>"
+    )
+    if not phone:
+        return out
+    # Match on digits so 4105550101 and 410-555-0101 find the same customer.
+    wanted = digits(phone)
+    stored = sorted(
+        {
+            r["phone"]
+            for r in c.execute("SELECT phone FROM customer WHERE phone<>''")
+            if wanted and digits(r["phone"]) == wanted
+        }
+    )
+    rows = []
+    for p in stored:
+        rows += core.history_by_phone(c, p)
+    out += (
+        f"<section><h2>Repair history for {esc(phone)}</h2>"
+        + table(rows, "orders")
+        + "</section>"
+    )
+    return out
 
 
 def catalog(c, page, q):
@@ -201,7 +257,7 @@ def order_screen(c, q):
         "<section><h2>Open a repair order</h2>"
         + form(
             "open",
-            select("Vehicle", "vehicle_id", options(c, "vehicle"))
+            select("Vehicle (VIN · plate)", "vehicle_id", options(c, "vehicle"))
             + field("Complaint", "complaint")
             + field("Odometer", "odometer"),
             "Create order",
@@ -209,32 +265,48 @@ def order_screen(c, q):
         + "</section>"
     )
     rows = c.execute(
-        "SELECT order_id,vehicle_id,bill_to_customer_id,status,complaint,opened_at FROM repair_order ORDER BY order_id DESC"
+        "SELECT o.order_id, c.name AS bill_to, v.license_plate, o.status, o.complaint, o.opened_at "
+        "FROM repair_order o JOIN customer c ON c.customer_id=o.bill_to_customer_id "
+        "JOIN vehicle v ON v.vehicle_id=o.vehicle_id ORDER BY o.order_id DESC"
     )
     out += "<section><h2>All repair orders</h2>" + table(rows, "orders") + "</section>"
     if not q.get("edit"):
         return out
     oid = int(q["edit"])
     r = core.one(c, "SELECT * FROM repair_order WHERE order_id=?", (oid,))
+    status = r["status"]
     extras = {"order_id": oid}
     out += (
-        f"<section><h2>Order #{oid} · {esc(r['status'])}</h2>"
+        f"<section><h2>Order #{oid} · {esc(STATUS_LABELS.get(status, status))}</h2>"
         + table([r])
-        + "</section>"
     )
-    if r["status"] in ("OPEN", "IN_PROGRESS"):
+    # Status buttons: In Progress <-> Waiting for Parts.
+    if status == "IN_PROGRESS":
+        out += form(
+            "status",
+            "",
+            "Mark waiting for parts",
+            dict(extras, status="WAITING_FOR_PARTS"),
+        )
+    elif status == "WAITING_FOR_PARTS":
+        out += form(
+            "status", "", "Parts arrived, resume work", dict(extras, status="IN_PROGRESS")
+        )
+    out += "</section>"
+    if status in WORKING:
         out += (
-            "<section><h2>Diagnosis and authorization</h2><p>Record the fictional authorization details before entering work. This field is documentation, not a real customer approval service.</p>"
+            "<section><h2>Diagnosis and customer approval</h2><p>Record who approved the work. The approval time is saved automatically.</p>"
             + form(
                 "authorize",
                 field("Diagnosis", "diagnosis", r["diagnosis"])
+                + field("Approved by", "approval_name", r["approval_name"])
                 + field("Authorization note", "authorization", r["authorization_note"]),
-                "Save and start work",
+                "Save approval and start work" if status == "OPEN" else "Update approval",
                 extras,
             )
             + "</section>"
         )
-        if r["status"] == "IN_PROGRESS":
+        if status == "IN_PROGRESS":
             out += (
                 '<div class="grid"><section><h2>Add labor</h2>'
                 + form(
@@ -262,10 +334,12 @@ def order_screen(c, q):
                 )
                 + "</section></div>"
             )
+        elif status == "WAITING_FOR_PARTS":
+            out += '<p class="muted">Resume work to add labor or parts.</p>'
     for kind in ("labor", "part"):
         lines = list(c.execute(f"SELECT * FROM {kind}_line WHERE order_id=?", (oid,)))
         out += f"<section><h2>{kind.title()} lines</h2>" + table(lines)
-        if lines and r["status"] in ("OPEN", "IN_PROGRESS"):
+        if lines and status in WORKING:
             opts = [
                 (x[kind + "_line_id"], f"#{x[kind + '_line_id']} {x['description']}")
                 for x in lines
@@ -279,17 +353,18 @@ def order_screen(c, q):
         out += "</section>"
     labor, parts = core.totals(c, oid)
     out += f"<section><h2>Charges</h2><p>Labor {money(labor)} · Parts {money(parts)} · Subtotal {money(labor + parts)}</p>"
-    if r["status"] == "IN_PROGRESS":
+    if status == "IN_PROGRESS":
         out += (
-            "<p>Tax is a manually entered demonstration amount. No jurisdictional tax calculation is implemented. Finalization locks this order and its invoice.</p>"
+            "<p>Issuing the invoice locks the order and marks it Ready for Pickup. Tax is entered by hand.</p>"
             + form(
                 "finalize",
-                field("Demonstration tax ($)", "tax", "0.00"),
-                "Complete and issue invoice",
+                field("Shop supplies ($)", "shop_supplies", "0.00")
+                + field("Tax ($)", "tax", "0.00"),
+                "Issue invoice",
                 extras,
             )
         )
-    if r["status"] in ("OPEN", "IN_PROGRESS"):
+    if status in WORKING:
         out += (
             "<hr><p>Cancel an unbilled order: returns issued parts and removes draft labor/part lines. The cancelled order and inventory ledger remain.</p>"
             + form("cancel", "", "Cancel this order", extras)
@@ -298,23 +373,28 @@ def order_screen(c, q):
     inv = c.execute("SELECT * FROM invoice_balance WHERE order_id=?", (oid,)).fetchone()
     if inv:
         out += (
-            "<section><h2>Frozen invoice</h2>"
+            "<section><h2>Invoice</h2>"
             + table([inv])
-            + '<p class="small">Use browser Print for a local paper/PDF copy. This is a class demonstration, not a business invoice.</p>'
+            + '<p class="small">Use browser Print for a paper or PDF copy.</p>'
         )
         if inv["balance_cents"] > 0:
-            out += form(
-                "pay",
-                field("Payment ($)", "amount")
-                + select(
-                    "Method",
-                    "method",
-                    [(s, s) for s in ("CASH", "CHECK", "CARD_RECORD", "OTHER")],
-                ),
-                "Record payment",
-                dict(
-                    extras, invoice_id=inv["invoice_id"], request_key=str(uuid.uuid4())
-                ),
+            # Leo's takes one full payment, so the amount is always the balance.
+            out += (
+                f"<p>Payment due at pickup: <strong>{money(inv['balance_cents'])}</strong></p>"
+                + form(
+                    "pay",
+                    '<label>Payment ($)<input type="text" value="'
+                    + esc(f"{inv['balance_cents'] / 100:.2f}")
+                    + '" readonly></label>'
+                    + select("Method", "method", [("CASH", "Cash"), ("CARD", "Card")]),
+                    "Record full payment",
+                    dict(
+                        extras,
+                        invoice_id=inv["invoice_id"],
+                        amount=f"{inv['balance_cents'] / 100:.2f}",
+                        request_key=str(uuid.uuid4()),
+                    ),
+                )
             )
         else:
             out += "<p><strong>Paid in full.</strong></p>"
@@ -329,6 +409,36 @@ def order_screen(c, q):
             + "</section>"
         )
     return out
+
+
+def dashboard(c):
+    counts = dict(
+        c.execute("SELECT status, COUNT(*) FROM repair_order GROUP BY status").fetchall()
+    )
+    status_cards = "".join(
+        f'<section><h2>{esc(STATUS_LABELS[s])}</h2><div class="stat">{counts.get(s, 0)}</div></section>'
+        for s in ("OPEN", "IN_PROGRESS", "WAITING_FOR_PARTS", "READY_FOR_PICKUP")
+    )
+    owed = c.execute(
+        "SELECT COALESCE(SUM(balance_cents),0) FROM invoice_balance"
+    ).fetchone()[0]
+    low = c.execute(
+        "SELECT COUNT(*) FROM stock WHERE active=1 AND on_hand<=reorder_level"
+    ).fetchone()[0]
+    return (
+        '<div class="grid">'
+        + status_cards
+        + "</div>"
+        + '<div class="grid">'
+        + f'<section><h2>Amount owed</h2><div class="stat">{esc(money(owed))}</div></section>'
+        + f'<section><h2>Low-stock parts</h2><div class="stat">{low}</div><a href="/?page=part">Parts &amp; stock →</a></section>'
+        + "</div>"
+        + "<section><h2>Open jobs</h2>"
+        + table(c.execute(core.REPORTS["Open work"]), "orders")
+        + "</section>"
+        + "<section><h2>Workflow</h2><p>1. Add the customer and vehicle. 2. Open a repair order. 3. Record diagnosis and who approved the work. 4. Add labor and parts (mark Waiting for Parts if needed). 5. Issue the invoice. 6. Record full payment by cash or card at pickup.</p>"
+        + '<a href="/?page=orders&edit=1">See the completed sample repair →</a></section>'
+    )
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -369,7 +479,7 @@ class Handler(BaseHTTPRequestHandler):
                     + hidden("page", "reports")
                     + select("Report", "report", [(s, s) for s in core.REPORTS], name)
                     + field(
-                        "Filter results (e.g. VIN)", "q", q.get("q", ""), required=False
+                        "Filter results (e.g. phone, VIN or plate)", "q", q.get("q", ""), required=False
                     )
                     + "<button>Run report</button></form>"
                     + table(rows)
@@ -382,40 +492,12 @@ class Handler(BaseHTTPRequestHandler):
             elif page in core.CATALOG:
                 title = {"part": "Parts & stock"}.get(page, page.title() + " records")
                 body = catalog(c, page, q)
+            elif page == "history":
+                title = "Phone search"
+                body = phone_search(c, q)
             elif page == "dashboard":
-                metrics = [
-                    (
-                        "Open orders",
-                        c.execute(
-                            "SELECT COUNT(*) FROM repair_order WHERE status IN ('OPEN','IN_PROGRESS')"
-                        ).fetchone()[0],
-                    ),
-                    (
-                        "Outstanding invoices",
-                        money(
-                            c.execute(
-                                "SELECT COALESCE(SUM(balance_cents),0) FROM invoice_balance"
-                            ).fetchone()[0]
-                        ),
-                    ),
-                    (
-                        "Low-stock parts",
-                        c.execute(
-                            "SELECT COUNT(*) FROM stock WHERE active=1 AND on_hand<=reorder_level"
-                        ).fetchone()[0],
-                    ),
-                ]
-                body = (
-                    '<div class="grid">'
-                    + "".join(
-                        f'<section><h2>{esc(label)}</h2><div class="stat">{esc(v)}</div></section>'
-                        for label, v in metrics
-                    )
-                    + '</div><section><h2>Start with one complete repair</h2><p>1. Create customer and vehicle records. 2. Open a repair order. 3. Record diagnosis and authorization. 4. Add labor and parts. 5. Finalize an invoice. 6. Record payment and inspect reports.</p><p>The seeded completed order totals $230.00 with $100.00 paid and $130.00 due. Those are illustrative values only.</p><a href="/?page=orders&edit=1">Inspect the seeded repair →</a></section><section><h2>Open work</h2>'
-                    + table(c.execute(core.REPORTS["Open work"]), "orders")
-                    + "</section>"
-                )
-                title = "Project overview"
+                body = dashboard(c)
+                title = "Open jobs dashboard"
             else:
                 raise ValueError("Unknown page.")
             self.send(shell(title, body, page))
@@ -457,7 +539,11 @@ class Handler(BaseHTTPRequestHandler):
                     c, d["vehicle_id"], d["complaint"], d["odometer"]
                 )
             elif action == "authorize":
-                core.update_order(c, oid, d["diagnosis"], d["authorization"])
+                core.update_order(
+                    c, oid, d["diagnosis"], d["authorization"], d["approval_name"]
+                )
+            elif action == "status":
+                core.set_order_status(c, oid, d["status"])
             elif action == "labor":
                 core.add_labor(c, oid, d["service_id"], d["mechanic_id"], d["hours"])
             elif action == "part":
@@ -465,7 +551,7 @@ class Handler(BaseHTTPRequestHandler):
             elif action == "remove":
                 core.remove_line(c, d["kind"], d["line_id"])
             elif action == "finalize":
-                core.finalize(c, oid, d["tax"])
+                core.finalize(c, oid, d["tax"], d.get("shop_supplies", "0"))
             elif action == "pay":
                 core.pay(
                     c, int(d["invoice_id"]), d["amount"], d["method"], d["request_key"]

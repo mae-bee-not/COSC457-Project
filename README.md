@@ -9,10 +9,13 @@ Report 1 Due: **Oct. 6th**  Final Due: **Dec. 1st**
 
 | Person | What to hand in | Person Assigned |
 | --- | --- | --- |
-| **Interview Manager** | Do the interview, get the signature, and fill report sections 1-4 from the answers. | Mae Beeman
-| **Database Manager** | Check the diagram and schema against the answers. Fix any differences; help connect/test billing and queries. | Marquise Grant
-| **Application Manager** | Run the sample, provide 2-3 screenshots, and fix anything needed for the agreed workflow/software. | Marcel Langdon
-| **Report Manager** | Combine the pieces, fill dates and the real contribution log, check the required sections, and submit. For the final, collect the manual and slides. | Dashaun Townsend
+| **Project Manager** (was Interview Manager) | Interview and report sections 1-4; final phase: assign and track work, final test run, intro + business process slides. | Mae Beeman
+| **Database Manager** | Schema, core.py, report queries, ERD, database section and slides. | Marquise Grant
+| **Application Manager** | Screens, view tests, App README, screenshots, live demo. | Marcel Langdon
+| **Report Manager** | Combine the pieces, Gantt chart, meeting log, slide deck, submit. | Dashaun Townsend
+| **Testing + Manuals** | Test the app, functional manual, tutorial, testing section and slides. | William Nwafor
+
+Final phase assignments: [Final_Phase_Assignments.pdf](Report/Final_Phase_Assignments.pdf).
 
 Pick a role. Everyone checks their own section and explains their part in the presentation.
 
@@ -26,8 +29,8 @@ Pick a role. Everyone checks their own section and explains their part in the pr
 
 ## Keep the final small
 
-One complete example: customer + vehicle → repair → labor/parts → invoice → payment. Three reports: vehicle history, open work, unpaid invoices. Check bad input and that saved data survives a restart.
+One complete example: customer + vehicle → repair → labor/parts → invoice → full payment (cash or card). Statuses: Open → In Progress ⇄ Waiting for Parts → Ready for Pickup → Completed. Three reports: repair history by phone number, open work, unpaid invoices. Check bad input and that saved data survives a restart.
 
-Use the app README as the starting functional guide and tutorial. Update it for any changes. Skip appointments, logins, online payments and extra reports unless required.
+Use the app README as the starting functional guide and tutorial. Update it for any changes. Out of scope: appointments, logins, refunds/credits, partial payments and online payments.
 
 **Course** contains the original assignment files. Drafts and sample code were AI-assisted.
