@@ -120,7 +120,7 @@ class RepairTests(unittest.TestCase):
         self.c.execute("UPDATE customer SET name='DEMO renamed' WHERE customer_id=1")
         r = core.one(self.c, "SELECT * FROM invoice_balance WHERE invoice_id=1")
         self.assertEqual(r["total_cents"], 23000)
-        self.assertEqual(r["customer_label"], "DEMO Avery Sample")
+        self.assertEqual(r["customer_label"], "Avery Brooks")
         self.assertEqual(
             core.one(
                 self.c, "SELECT bill_to_customer_id FROM repair_order WHERE order_id=1"
@@ -135,7 +135,7 @@ class RepairTests(unittest.TestCase):
                 "vehicle",
                 dict(
                     customer_id=1,
-                    vin="DEMO-VEHICLE-001",
+                    vin="2HGFC2F59LH500101",
                     license_plate="TEST001",
                     model_year=2020,
                     make="x",

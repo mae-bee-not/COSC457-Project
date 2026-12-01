@@ -366,7 +366,7 @@ def seed(c):
         c,
         "customer",
         dict(
-            name="DEMO Avery Sample",
+            name="Avery Brooks",
             phone="410-555-0101",
             email="avery@example.invalid",
             active=1,
@@ -376,7 +376,7 @@ def seed(c):
         c,
         "customer",
         dict(
-            name="DEMO Jordan Sample",
+            name="Jordan Reyes",
             phone="410-555-0102",
             email="jordan@example.invalid",
             active=1,
@@ -384,9 +384,9 @@ def seed(c):
     )
         # Create sample vehicles with fictional license plates.
     for cust, vin, plate, year, make, model in [
-        (a, "DEMO-VEHICLE-001", "DEMO001", 2020, "Demo", "Sedan"),
-        (a, "DEMO-VEHICLE-002", "DEMO002", 2022, "Demo", "Wagon"),
-        (b, "DEMO-VEHICLE-003", "DEMO003", 2018, "Demo", "Hatch"),
+        (a, "2HGFC2F59LH500101", "1CX4821", 2020, "Honda", "Civic"),
+        (a, "5NPE24AF8FH500102", "7KM2209", 2015, "Hyundai", "Sonata"),
+        (b, "JM1BL1SF4A1500103", "3TR5517", 2010, "Mazda", "Mazda3"),
     ]:
         save_record(
             c,
@@ -401,23 +401,23 @@ def seed(c):
             ),
         )
     save_record(
-        c, "employee", dict(name="DEMO Morgan Mechanic", role="MECHANIC", active=1)
+        c, "employee", dict(name="Morgan Hale", role="MECHANIC", active=1)
     )
     save_record(
-        c, "employee", dict(name="DEMO Riley Advisor", role="ADVISOR", active=1)
+        c, "employee", dict(name="Riley Chen", role="ADVISOR", active=1)
     )
     save_record(
-        c, "service", dict(name="DEMO Brake labor", rate_cents="100.00", active=1)
+        c, "service", dict(name="Brake labor", rate_cents="100.00", active=1)
     )
     save_record(
-        c, "service", dict(name="DEMO Inspection labor", rate_cents="80.00", active=1)
+        c, "service", dict(name="Inspection labor", rate_cents="80.00", active=1)
     )
     save_record(
         c,
         "part",
         dict(
-            part_number="DEMO-PAD",
-            name="DEMO Brake part",
+            part_number="BP-1042",
+            name="Brake pads",
             price_cents="40.00",
             reorder_level=3,
             active=1,
@@ -427,23 +427,23 @@ def seed(c):
         c,
         "part",
         dict(
-            part_number="DEMO-FILTER",
-            name="DEMO Filter",
+            part_number="OF-2210",
+            name="Oil filter",
             price_cents="15.00",
             reorder_level=2,
             active=1,
         ),
     )
-    adjust_stock(c, 1, 10, "DEMO opening inventory")
-    adjust_stock(c, 2, 1, "DEMO opening inventory")
-    o = create_order(c, 1, "DEMO brake concern", 45000)
+    adjust_stock(c, 1, 10, "Opening inventory")
+    adjust_stock(c, 2, 1, "Opening inventory")
+    o = create_order(c, 1, "Brakes squeaking", 45000)
         # Record fictional customer approval for the sample repair.
     update_order(
         c,
         o,
-        "DEMO inspection complete",
-        "DEMO authorization for teaching example",
-        "DEMO Avery Sample",
+        "Front pads worn",
+        "Approved at the counter",
+        "Avery Brooks",
     )
     add_labor(c, o, 1, 1, "1.50")
     add_part(c, o, 1, 2)
@@ -458,7 +458,7 @@ def seed(c):
 
     # Convert cents to dollars and record the full payment.
     pay(c, i, Decimal(balance) / 100, "CASH", "demo-initial-payment")
-    create_order(c, 3, "DEMO routine inspection", 60000)
+    create_order(c, 3, "Routine inspection", 60000)
 
 
 # Base query used for repair history reports.
