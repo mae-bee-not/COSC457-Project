@@ -1,6 +1,6 @@
 # Leo's Auto project
 
-Report 1 Due: **Oct. 6th**  Final Due: **Dec. 1st**
+Report 1 Due: **Oct. 6th**  Final Due: **Dec. 3rd**
 
 | Person | What to hand in | Person Assigned |
 | --- | --- | --- |
